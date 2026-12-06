@@ -1,15 +1,20 @@
 package com.fongmi.android.tv.ui.dialog;
 
+import android.Manifest;
 import android.app.Dialog;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentActivity;
@@ -26,6 +31,7 @@ import com.fongmi.android.tv.databinding.DialogConfigBinding;
 import com.fongmi.android.tv.event.ServerEvent;
 import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.server.Server;
+import com.fongmi.android.tv.ui.activity.ScanActivity;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
 import com.fongmi.android.tv.utils.FileChooser;
 import com.fongmi.android.tv.utils.Notify;
@@ -109,6 +115,7 @@ public class ConfigDialog extends BaseAlertDialog {
     @Override
     protected void initEvent() {
         binding.choose.setOnClickListener(this::onChoose);
+        binding.scan.setOnClickListener(this::onScan);
         binding.positive.setOnClickListener(this::onPositive);
         binding.negative.setOnClickListener(this::onNegative);
         binding.text.addTextChangedListener(new CustomTextListener() {
@@ -166,6 +173,29 @@ public class ConfigDialog extends BaseAlertDialog {
 
     private void onChoose(View view) {
         FileChooser.from(launcher).show();
+    }
+
+    private void onScan(View view) {
+        if (!requireContext().getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            Notify.show(R.string.remote_trust_scan_unavailable);
+            return;
+        }
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            scanLauncher.launch(new Intent(requireActivity(), ScanActivity.class));
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+        }
+    }
+
+    private void onScanAddress(String address) {
+        if (TextUtils.isEmpty(address)) return;
+        if (!address.startsWith("http://") && !address.startsWith("https://")) {
+            Notify.show(R.string.dialog_config_scan_invalid_url);
+            return;
+        }
+        binding.text.setText(address);
+        binding.text.setSelection(address.length());
+        Notify.show(R.string.remote_trust_scan_filled);
     }
 
     private void detect(String s) {
@@ -247,4 +277,27 @@ public class ConfigDialog extends BaseAlertDialog {
             App.post(() -> ((ConfigListener) activity).setConfig(saveConfig("file:/" + path.replace(Path.rootPath(), ""), binding.name.getText().toString().trim())), 100);
         }, 100);
     });
+
+    private final ActivityResultLauncher<Intent> scanLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), new ScanResultCallback());
+    private final ActivityResultLauncher<String> cameraPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), new CameraPermissionCallback());
+
+    private final class ScanResultCallback implements ActivityResultCallback {
+        @Override
+        public void onActivityResult(Object result) {
+            ActivityResult activityResult = (ActivityResult) result;
+            if (activityResult.getResultCode() != Activity.RESULT_OK || activityResult.getData() == null) return;
+            onScanAddress(activityResult.getData().getStringExtra("address"));
+        }
+    }
+
+    private final class CameraPermissionCallback implements ActivityResultCallback {
+        @Override
+        public void onActivityResult(Object result) {
+            if (Boolean.TRUE.equals(result)) {
+                scanLauncher.launch(new Intent(requireActivity(), ScanActivity.class));
+            } else {
+                Notify.show(R.string.dialog_config_scan_camera_required);
+            }
+        }
+    }
 }

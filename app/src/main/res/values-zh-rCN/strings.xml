@@ -1131,6 +1131,8 @@
     <string name="setting_hide">隐藏</string>
     <string name="dialog_select_title">选择章节</string>
     <string name="dialog_config_hint">请输入配置…</string>
+    <string name="dialog_config_scan_camera_required">扫码需要相机权限</string>
+    <string name="dialog_config_scan_invalid_url">扫到的不是有效的 http/https 地址</string>
     <string name="dialog_config_name">请输入名称…</string>
     <string name="dialog_config_url">请输入地址…</string>
 

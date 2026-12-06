@@ -1134,6 +1134,8 @@
     <string name="setting_hide">Hide</string>
     <string name="dialog_select_title">Select chapter</string>
     <string name="dialog_config_hint">Please enter the config…</string>
+    <string name="dialog_config_scan_camera_required">Scanning needs camera permission</string>
+    <string name="dialog_config_scan_invalid_url">Scanned content is not a valid http/https URL</string>
     <string name="dialog_config_name">Please enter the name…</string>
     <string name="dialog_config_url">Please enter the url…</string>
 
