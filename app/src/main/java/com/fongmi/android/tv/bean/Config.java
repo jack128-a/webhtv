@@ -22,7 +22,7 @@ import java.util.List;
 @Entity(indices = @Index(value = {"url", "type"}, unique = true))
 public class Config {
 
-    private static final String DEFAULT_URL = "https://raw.githubusercontent.com/jack128-a/tvbox-config/main/box.json";
+    private static final String DEFAULT_URL = "https://cdn.jsdelivr.net/gh/jack128-a/tvbox-config@main/box.json";
 
     @PrimaryKey(autoGenerate = true)
     @SerializedName("id")
